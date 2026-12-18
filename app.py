@@ -3,7 +3,7 @@ import re
 import streamlit as st
 from PIL import Image
 from src.parsing import extract_text
-from src.ai import extract_profile, analyze_job, tailor_profile, improve_summary
+from src.ai import extract_profile, analyze_job, tailor_profile, improve_summary, improve_bullet, generate_cover_letter
 from src.scoring import keyword_alignment, quality_checks
 from src.documents import build_pdf, build_docx
 from src.validation import validate_contact_details
@@ -213,6 +213,23 @@ elif page=="Create / Edit CV":
                     st.session_state.profile["summary"]=st.session_state.summary_suggestion
                     st.rerun()
             except Exception as e: st.error(str(e))
+    st.divider()
+    st.subheader("AI writing assistant")
+    st.caption("Improve wording while keeping your original facts. Review the result carefully; AI must not invent achievements.")
+    bullet_draft=st.text_area("Paste one responsibility or achievement to improve",key="bullet_draft",height=100,placeholder="Example: Prepared monthly reports and checked invoices...")
+    target_for_bullet=st.text_input("Target role for this wording",value=st.session_state.get("target_title",p.get("headline","")),key="bullet_target")
+    if st.button("Improve this CV statement with AI",type="primary",key="improve_bullet_button"):
+        if not bullet_draft.strip():
+            st.warning("Enter a responsibility or achievement first.")
+        else:
+            try:
+                with st.spinner("Improving clarity without adding unsupported facts..."):
+                    st.session_state.bullet_suggestion=improve_bullet(st.session_state.profile,bullet_draft,target_for_bullet)
+            except Exception as e:
+                st.error(str(e))
+    if st.session_state.get("bullet_suggestion"):
+        st.markdown("**Suggested wording — review before using:**")
+        st.write(st.session_state.bullet_suggestion)
     st.caption("Tip: For multiple entries, add one entry per line using the field order shown above.")
 elif page=="Import Existing CV":
     show_hero("Bring your existing CV","Upload a text-based PDF, Word document or plain-text CV. Extracted details remain editable.")
@@ -285,6 +302,21 @@ elif page=="Job Match & Tailoring":
         if suggestion and st.button("Apply suggested summary to my profile"):
             st.session_state.profile["summary"]=suggestion
             st.success("Summary updated. Review it in Create / Edit CV.")
+    if job_text and p.get("name"):
+        st.divider()
+        st.subheader("Tailored cover letter")
+        st.caption("Generate an editable draft based only on your profile and the supplied job advertisement.")
+        if st.button("Generate cover letter with AI",key="generate_cover_letter"):
+            try:
+                with st.spinner("Drafting your evidence-based cover letter..."):
+                    st.session_state.cover_letter=generate_cover_letter(p,job_text,target,company)
+            except Exception as e:
+                st.error(str(e))
+        if st.session_state.get("cover_letter"):
+            st.text_area("Review and edit your cover letter",key="cover_letter_editor",value=st.session_state.cover_letter,height=320)
+            letter=st.session_state.get("cover_letter_editor",st.session_state.cover_letter)
+            st.download_button("Download cover letter (TXT)",letter.encode("utf-8"),file_name="cover_letter.txt",mime="text/plain",key="download_cover_letter")
+            st.caption("Replace any [add detail] placeholders and verify every statement before sending.")
     if job_text:
         report=keyword_alignment(p,job_text)
         st.subheader("Basic keyword alignment")
