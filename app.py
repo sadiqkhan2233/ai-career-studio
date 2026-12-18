@@ -10,7 +10,7 @@ from src.validation import validate_contact_details
 
 st.set_page_config(page_title="AI Career Studio", page_icon="✦", layout="wide", initial_sidebar_state="expanded")
 
-DEFAULT_PROFILE={"name":"","email":"","phone":"","location":"","linkedin":"","portfolio":"","github":"","headline":"","summary":"","education":[],"experience":[],"skills":[],"certifications":[],"projects":[],"languages":[],"awards":[]}
+DEFAULT_PROFILE={"name":"","email":"","phone":"","location":"","linkedin":"","portfolio":"","github":"","headline":"","summary":"","education":[],"experience":[],"skills":[],"certifications":[],"projects":[],"languages":[],"awards":[],"interests":[]}
 
 def init_state():
     if "profile" not in st.session_state: st.session_state.profile=DEFAULT_PROFILE.copy()
@@ -190,6 +190,7 @@ elif page=="Create / Edit CV":
         projects=st.text_area("Projects","\n".join(" | ".join(str(x.get(k,"")) for k in ["name","description","tools","link"]) for x in p.get("projects",[]) if isinstance(x,dict)),height=110)
         languages=st.text_area("Languages (one per line)",text_of("languages"),height=70)
         awards=st.text_area("Awards / volunteering / memberships (one per line)",text_of("awards"),height=70)
+        interests=st.text_area("Professional interests (one per line)",text_of("interests"),height=60,help="Optional: e.g. Financial analysis, investment research, audit and assurance, AI in finance.")
         submitted=st.form_submit_button("Save profile",type="primary",use_container_width=True)
     if submitted:
         validation_errors=validate_contact_details(email,phone,linkedin,portfolio,github)
@@ -201,7 +202,7 @@ elif page=="Create / Edit CV":
               "education":parse_records(education,["degree","institution","dates","grade","field"]),
               "experience":parse_records(experience,["title","company","dates","responsibilities","achievements"]),
               "skills":to_list(skills),"certifications":parse_records(certifications,["name","issuer","date"]),
-              "projects":parse_records(projects,["name","description","tools","link"]),"languages":to_list(languages),"awards":to_list(awards)}
+              "projects":parse_records(projects,["name","description","tools","link"]),"languages":to_list(languages),"awards":to_list(awards),"interests":to_list(interests)}
             st.success("Your profile has been saved in this session.")
     p=st.session_state.profile
     if p.get("name") or p.get("education"):
@@ -356,7 +357,7 @@ elif page=="Design & Export":
     st.markdown("### "+(p.get("name") or "Your Name"))
     st.write(" · ".join(str(p.get(k,"")) for k in ["headline","email","phone","location"] if p.get(k)))
     if p.get("summary"): st.markdown("**Professional Summary**"); st.write(p["summary"])
-    for key,label in [("experience","Experience"),("education","Education"),("skills","Skills"),("projects","Projects"),("certifications","Certifications")]:
+    for key,label in [("education","Education"),("experience","Experience"),("skills","Skills"),("projects","Projects"),("certifications","Certifications")]:
         vals=p.get(key,[])
         if vals:
             st.markdown("**"+label+"**")
