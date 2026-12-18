@@ -70,3 +70,30 @@ def test_contact_validation_rejects_invalid_email_phone_and_urls():
 
 def test_contact_validation_allows_blank_optional_fields():
     assert validate_contact_details() == []
+
+
+def test_ai_bullet_writer_uses_supplied_statement(monkeypatch):
+    from src import ai
+    captured = {}
+    def fake_ask(prompt, system=""):
+        captured["prompt"] = prompt
+        return "Improved bullet"
+    monkeypatch.setattr(ai, "ask", fake_ask)
+    result = ai.improve_bullet({"skills": ["Excel"]}, "Prepared reports", "Analyst")
+    assert result == "Improved bullet"
+    assert "Prepared reports" in captured["prompt"]
+    assert "Never fabricate" in captured["prompt"]
+
+
+def test_cover_letter_prompt_uses_profile_and_job_ad(monkeypatch):
+    from src import ai
+    captured = {}
+    def fake_ask(prompt, system=""):
+        captured["prompt"] = prompt
+        return "Draft letter"
+    monkeypatch.setattr(ai, "ask", fake_ask)
+    result = ai.generate_cover_letter({"name": "Test Candidate"}, "Finance analyst role", "Analyst", "Example Co")
+    assert result == "Draft letter"
+    assert "Test Candidate" in captured["prompt"]
+    assert "Finance analyst role" in captured["prompt"]
+    assert "[add detail]" in captured["prompt"]
