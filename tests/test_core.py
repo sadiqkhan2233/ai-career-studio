@@ -82,7 +82,7 @@ def test_ai_bullet_writer_uses_supplied_statement(monkeypatch):
     result = ai.improve_bullet({"skills": ["Excel"]}, "Prepared reports", "Analyst")
     assert result == "Improved bullet"
     assert "Prepared reports" in captured["prompt"]
-    assert "Never fabricate" in captured["prompt"]
+    assert "do not invent metrics" in captured["prompt"]
 
 
 def test_cover_letter_prompt_uses_profile_and_job_ad(monkeypatch):
