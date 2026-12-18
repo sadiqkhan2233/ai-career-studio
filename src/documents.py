@@ -495,9 +495,19 @@ def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None
                     from reportlab.lib.utils import ImageReader
                     import io
                     im = PILImage.open(io.BytesIO(photo)).convert("RGB")
-                    im = im.resize((180, 180))
-                    canvas.drawImage(ImageReader(im), page_w-36*mm, page_h-35*mm,
+                    im = im.resize((240, 240))
+                    cx = page_w-22.5*mm
+                    cy = page_h-21.5*mm
+                    canvas.saveState()
+                    circle = canvas.beginPath()
+                    circle.circle(cx, cy, 13.5*mm)
+                    canvas.clipPath(circle, stroke=0, fill=0)
+                    canvas.drawImage(ImageReader(im), cx-13.5*mm, cy-13.5*mm,
                                      width=27*mm, height=27*mm, preserveAspectRatio=True, mask="auto")
+                    canvas.restoreState()
+                    canvas.setStrokeColor(colors.white)
+                    canvas.setLineWidth(2)
+                    canvas.circle(cx, cy, 13.5*mm, stroke=1, fill=0)
                 except Exception:
                     pass
             canvas.setStrokeColor(colors.HexColor("#DCE3EA"))
