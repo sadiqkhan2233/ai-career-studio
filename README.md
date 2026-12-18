@@ -15,7 +15,7 @@ A privacy-conscious AI-assisted CV creation and job-tailoring studio for student
 ## Deploy
 1. Deploy this repository on Streamlit Community Cloud.
 2. Add `GROQ_API_KEY` in App settings → Secrets.
-3. Optionally set `GROQ_MODEL` (default: `llama-3.3-70b-versatile`).
+3. Optionally set `GROQ_MODEL` (default: `openai/gpt-oss-120b`).
 4. Set the app entry point to `app.py`.
 
 For local use: `pip install -r requirements.txt`, then `streamlit run app.py`.
@@ -27,5 +27,5 @@ Data remains in the active Streamlit session and is not saved to a database. Cle
 Secrets:
 ```toml
 GROQ_API_KEY = "your-groq-api-key"
-GROQ_MODEL = "llama-3.3-70b-versatile"
+GROQ_MODEL = "openai/gpt-oss-120b"
 ```
