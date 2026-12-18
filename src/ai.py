@@ -74,3 +74,36 @@ def improve_summary(profile, target=""):
     payload = json.dumps(profile, ensure_ascii=False)[:12000]
     return ask("Write a concise 3-4 line professional summary for target role '" + target + "' using only these facts. If information is insufficient, say what is missing. PROFILE: " + payload,
                "Write accurate, evidence-based CV summaries.")
+
+
+def improve_bullet(profile, draft, target="", section="experience"):
+    """Rewrite one user-supplied CV statement without adding unsupported facts."""
+    facts = json.dumps({
+        "headline": profile.get("headline", ""),
+        "skills": profile.get("skills", []),
+        "experience": profile.get("experience", []),
+        "projects": profile.get("projects", []),
+    }, ensure_ascii=False)[:7000]
+    prompt = f"""Improve the user's CV statement for clarity, concise professional language and action-oriented wording.
+Target role: {target or profile.get("headline", "Not specified")}
+Section: {section}
+User's original statement: {draft[:3000]}
+Relevant profile facts: {facts}
+Return:
+- Improved version (one or two concise bullet points)
+- What changed (brief)
+- Facts the user should verify (brief)
+Strict rules: preserve the original meaning; do not invent metrics, results, tools, skills, employers, dates or responsibilities. If the original is too vague, say what information is missing rather than guessing."""
+    return ask(prompt, "You are an ethical CV editor. Never fabricate achievements or credentials. Be concise and evidence-based.")
+
+
+def generate_cover_letter(profile, job_description, title="", company=""):
+    """Draft a truthful, editable cover letter from profile facts and a job ad."""
+    payload = json.dumps(profile, ensure_ascii=False)[:10000]
+    prompt = f"""Write a tailored, professional cover letter of about 250-350 words.
+Target title: {title or "Not specified"}
+Company: {company or "Not specified"}
+Candidate profile (source of truth): {payload}
+Job advertisement: {job_description[:12000]}
+Use only facts explicitly present in the candidate profile. Do not invent years of experience, achievements, metrics, employer knowledge, qualifications or skills. Do not claim the candidate meets a requirement unless the profile supports it. Where information is missing, use a neutral sentence or [add detail] placeholder. Include a clear opening, evidence-based fit, motivation linked only to the supplied job ad, and a polite close. Do not include a fabricated address or date."""
+    return ask(prompt, "You write accurate, tailored job application letters. Never fabricate candidate facts.")
