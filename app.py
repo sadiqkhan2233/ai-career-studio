@@ -18,7 +18,7 @@ def init_state():
     if "job_analysis" not in st.session_state: st.session_state.job_analysis=None
     if "tailored" not in st.session_state: st.session_state.tailored=None
     if "photo_bytes" not in st.session_state: st.session_state.photo_bytes=None
-    if "template" not in st.session_state: st.session_state.template="Modern Professional"
+    if "template" not in st.session_state: st.session_state.template="Modern Two-Column"
     if "accent" not in st.session_state: st.session_state.accent="Blue"
 
 init_state()
@@ -331,12 +331,12 @@ elif page=="Design & Export":
     if not p.get("name"): st.warning("Add your name and profile information before exporting.")
     a,b=st.columns(2)
     with a:
-        template=st.selectbox("CV template",["Modern Professional","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"],index=["Modern Professional","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"].index(st.session_state.template))
+        template=st.selectbox("CV template",["Modern Two-Column","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"],index=["Modern Two-Column","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"].index(st.session_state.template))
         st.session_state.template=template
     with b:
         accent=st.selectbox("Accent color",["Blue","Navy","Teal","Burgundy","Black"],index=["Blue","Navy","Teal","Burgundy","Black"].index(st.session_state.accent))
         st.session_state.accent=accent
-    st.info("Your selected template and accent color are applied to the downloaded PDF and DOCX. Add a headshot below if it is appropriate for your target country and industry; it will appear in the document header.")
+    st.info("Modern Two-Column uses a sidebar layout; Corporate Executive uses a premium serif style; Academic / Fresh Graduate prioritizes education and projects; ATS Minimal uses a simple single-column layout. The photo is optional and is excluded from ATS Minimal.")
     photo_file=st.file_uploader("Add your profile photo (optional · JPG / PNG)",type=["jpg","jpeg","png"],key="photo_upload")
     if photo_file:
         data=photo_file.getvalue()
@@ -349,7 +349,8 @@ elif page=="Design & Export":
             except Exception: st.error("Invalid image file.")
     if st.session_state.photo_bytes and st.button("Remove photo"):
         st.session_state.photo_bytes=None; st.rerun()
-    st.subheader("Preview")
+    st.subheader("Layout preview")
+    st.caption("This quick preview shows your content. Download the PDF or DOCX to see the complete selected design.")
     st.markdown("### "+(p.get("name") or "Your Name"))
     st.write(" · ".join(str(p.get(k,"")) for k in ["headline","email","phone","location"] if p.get(k)))
     if p.get("summary"): st.markdown("**Professional Summary**"); st.write(p["summary"])
