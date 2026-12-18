@@ -51,3 +51,22 @@ def test_pdf_extraction():
     pdf.drawString(72,720,"Financial Analyst Resume")
     pdf.save()
     assert "Financial Analyst Resume" in extract_text(Upload("resume.pdf",stream.getvalue()))
+
+
+from src.validation import validate_contact_details
+
+
+def test_contact_validation_accepts_valid_optional_fields():
+    assert validate_contact_details(
+        "person@example.com", "+92 300 1234567",
+        "https://linkedin.com/in/person", "person.dev", "github.com/person"
+    ) == []
+
+
+def test_contact_validation_rejects_invalid_email_phone_and_urls():
+    errors = validate_contact_details("not-an-email", "123", "not a url", "", "://bad")
+    assert len(errors) == 4
+
+
+def test_contact_validation_allows_blank_optional_fields():
+    assert validate_contact_details() == []
