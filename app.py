@@ -18,7 +18,7 @@ def init_state():
     if "job_analysis" not in st.session_state: st.session_state.job_analysis=None
     if "tailored" not in st.session_state: st.session_state.tailored=None
     if "photo_bytes" not in st.session_state: st.session_state.photo_bytes=None
-    if "template" not in st.session_state: st.session_state.template="Modern Two-Column"
+    if "template" not in st.session_state: st.session_state.template="Modern Professional"
     if "accent" not in st.session_state: st.session_state.accent="Blue"
 
 init_state()
@@ -326,17 +326,17 @@ elif page=="Job Match & Tailoring":
         with st.expander("Matched keywords"): st.write(", ".join(report["matched"]) or "None found")
         with st.expander("Other job-description keywords"): st.write(", ".join(report["missing"]) or "None")
 elif page=="Design & Export":
-    show_hero("Design your next opportunity","Choose a professionally formatted CV, select an accent color, add an optional headshot and export polished PDF or Word files.")
+    show_hero("Design your next opportunity","Choose a refined CV layout, select an accent color, add an optional headshot and export polished PDF or Word files.")
     p=st.session_state.profile
     if not p.get("name"): st.warning("Add your name and profile information before exporting.")
     a,b=st.columns(2)
     with a:
-        template=st.selectbox("CV template",["Modern Two-Column","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"],index=["Modern Two-Column","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"].index(st.session_state.template))
+        template=st.selectbox("CV template",["Modern Professional","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"],index=["Modern Professional","Corporate Executive","Academic / Fresh Graduate","Minimalist ATS-Friendly"].index(st.session_state.template))
         st.session_state.template=template
     with b:
         accent=st.selectbox("Accent color",["Blue","Navy","Teal","Burgundy","Black"],index=["Blue","Navy","Teal","Burgundy","Black"].index(st.session_state.accent))
         st.session_state.accent=accent
-    st.info("Modern Two-Column uses a sidebar layout; Corporate Executive uses a premium serif style; Academic / Fresh Graduate prioritizes education and projects; ATS Minimal uses a simple single-column layout. The photo is optional and is excluded from ATS Minimal.")
+    st.info("Modern Professional uses a polished header with an aligned photo and balanced single-column sections; Corporate Executive uses a premium serif style; Academic / Fresh Graduate prioritizes education and projects; ATS Minimal uses a simple single-column layout. The photo is optional and is excluded from ATS Minimal.")
     photo_file=st.file_uploader("Add your profile photo (optional · JPG / PNG)",type=["jpg","jpeg","png"],key="photo_upload")
     if photo_file:
         data=photo_file.getvalue()
