@@ -47,9 +47,18 @@ with st.sidebar:
     st.caption("Draft status")
     st.write("Profile sections:",sum(bool(st.session_state.profile.get(k)) for k in ["name","summary","education","experience","skills","projects","certifications"]),"/ 7")
     if st.button("Clear current session",use_container_width=True):
-        for key in ["profile","job_text","job_analysis","tailored","photo_bytes"]:
-            if key in st.session_state: del st.session_state[key]
-        st.rerun()
+        st.session_state.confirm_clear_session = True
+    if st.session_state.get("confirm_clear_session", False):
+        st.warning("This will permanently clear the draft in this browser session. This cannot be undone.")
+        confirm_col, cancel_col = st.columns(2)
+        if confirm_col.button("Yes, clear draft", type="primary", use_container_width=True):
+            for key in list(st.session_state.keys()):
+                if key not in ["confirm_clear_session"]:
+                    del st.session_state[key]
+            st.rerun()
+        if cancel_col.button("Cancel", use_container_width=True):
+            st.session_state.confirm_clear_session = False
+            st.rerun()
     st.caption("Your draft stays in this active session only.")
 
 def to_list(text):
@@ -71,30 +80,74 @@ def text_of(key):
     if isinstance(value,list): return "\n".join(str(x) for x in value)
     return str(value or "")
 
+def profile_completion(profile):
+    """Return completed profile sections and a percentage for the onboarding guide."""
+    sections = [
+        ("Personal details", bool(profile.get("name") and (profile.get("email") or profile.get("phone")))),
+        ("Professional summary", bool(profile.get("summary"))),
+        ("Education", bool(profile.get("education"))),
+        ("Experience or projects", bool(profile.get("experience") or profile.get("projects"))),
+        ("Skills", bool(profile.get("skills"))),
+        ("Certifications", bool(profile.get("certifications"))),
+        ("Links or languages", bool(profile.get("linkedin") or profile.get("portfolio") or profile.get("github") or profile.get("languages"))),
+    ]
+    completed = sum(1 for _, done in sections if done)
+    return sections, completed, round(completed / len(sections) * 100)
+
 if page=="Overview":
     show_hero("Build a CV that moves your career forward.","Create, improve and tailor a professional CV for Pakistan and global opportunities.")
     p=st.session_state.profile
+    sections, completed, completion_pct = profile_completion(p)
     c1,c2,c3=st.columns(3)
     c1.metric("Profile name",p.get("name") or "Not added")
-    c2.metric("Skills",len(p.get("skills",[]) or []))
+    c2.metric("Skills added",len(p.get("skills",[]) or []))
     c3.metric("Target job",st.session_state.get("target_title","Not set"))
-    st.subheader("Start your workflow")
+    st.subheader("Your first-CV checklist")
+    st.caption("Complete these steps in order. You can skip sections that do not apply to your background.")
+    st.progress(completion_pct / 100, text=f"Profile completion · {completed} of {len(sections)} sections ({completion_pct}%)")
+    checklist_col, next_col = st.columns([1.35, 1])
+    with checklist_col:
+        for label, done in sections:
+            st.write(("✅ " if done else "○ ") + label)
+    with next_col:
+        if completed < len(sections):
+            st.info("Recommended next step: complete your profile. You can return to this dashboard at any time.")
+            if st.button("Continue building my CV",type="primary",use_container_width=True):
+                st.session_state.nav_target="Create / Edit CV"; st.rerun()
+        elif not st.session_state.get("job_text"):
+            st.success("Your core profile is ready. Add a job advertisement to tailor it.")
+            if st.button("Find my job match",type="primary",use_container_width=True):
+                st.session_state.nav_target="Job Match & Tailoring"; st.rerun()
+        else:
+            st.success("Your profile and job description are ready for the next stage.")
+            if st.button("Review design and export",type="primary",use_container_width=True):
+                st.session_state.nav_target="Design & Export"; st.rerun()
+    st.divider()
+    st.subheader("Choose where to start")
     a,b,c=st.columns(3)
     with a:
         st.markdown("### ✍️ Create your CV")
-        st.write("Complete a guided profile and build your first professional CV.")
+        st.write("Build a structured profile with education, experience, skills and projects.")
         if st.button("Create / edit profile",use_container_width=True): st.session_state.nav_target="Create / Edit CV"; st.rerun()
     with b:
         st.markdown("### 📄 Import an existing CV")
-        st.write("Extract information from PDF, DOCX or TXT and review every field.")
+        st.write("Extract information from PDF, DOCX or TXT, then check every field.")
         if st.button("Import a CV",use_container_width=True): st.session_state.nav_target="Import Existing CV"; st.rerun()
     with c:
         st.markdown("### 🎯 Tailor to a job")
         st.write("Analyze a job advertisement and adapt your CV without inventing claims.")
         if st.button("Analyze a job",use_container_width=True): st.session_state.nav_target="Job Match & Tailoring"; st.rerun()
-    st.subheader("Your workflow")
-    st.write("1. Create or import your profile  →  2. Add a job description  →  3. Review AI suggestions  →  4. Choose a design  →  5. Export PDF / DOCX")
-    st.info("No login or database is used in this version. Your draft is held in Streamlit session memory and may disappear when the session resets.")
+    st.subheader("Your complete workflow")
+    workflow = [
+        ("1. Build or import", "Add your personal details, education, experience and skills."),
+        ("2. Add a target role", "Paste the job description and identify the role and employer."),
+        ("3. Tailor with AI", "Review suggested wording and verify every factual claim."),
+        ("4. Design your CV", "Choose a template and preview the document."),
+        ("5. Review and export", "Run the quality checklist, then download PDF and DOCX."),
+    ]
+    for title, detail in workflow:
+        st.markdown(f"**{title}**  ·  {detail}")
+    st.info("No login or database is used in this version. Your draft is held in Streamlit session memory and may disappear when the session resets. Download your CV before ending the session.")
 elif page=="Create / Edit CV":
     show_hero("Your professional story","Complete the sections that apply. Skip anything that is not relevant; you can edit everything later.")
     p=st.session_state.profile
