@@ -40,7 +40,9 @@ section[data-testid="stSidebar"]{background:#f0f3f9}
 with st.sidebar:
     st.markdown("## ✦ Career Studio")
     st.caption("Your AI-powered CV workspace")
-    page=st.radio("WORKSPACE",["Overview","Create / Edit CV","Import Existing CV","Job Match & Tailoring","Design & Export","Quality Review"],label_visibility="visible")
+    pages=["Overview","Create / Edit CV","Import Existing CV","Job Match & Tailoring","Design & Export","Quality Review"]
+    default_page=st.session_state.pop("nav_target","Overview")
+    page=st.radio("WORKSPACE",pages,index=pages.index(default_page) if default_page in pages else 0,label_visibility="visible")
     st.divider()
     st.caption("Draft status")
     st.write("Profile sections:",sum(bool(st.session_state.profile.get(k)) for k in ["name","summary","education","experience","skills","projects","certifications"]),"/ 7")
