@@ -310,10 +310,11 @@ elif page=="Job Match & Tailoring":
             try:
                 with st.spinner("Drafting your evidence-based cover letter..."):
                     st.session_state.cover_letter=generate_cover_letter(p,job_text,target,company)
+                st.session_state.cover_letter_editor=st.session_state.cover_letter
             except Exception as e:
                 st.error(str(e))
         if st.session_state.get("cover_letter"):
-            st.text_area("Review and edit your cover letter",key="cover_letter_editor",value=st.session_state.cover_letter,height=320)
+            st.text_area("Review and edit your cover letter",key="cover_letter_editor",height=320)
             letter=st.session_state.get("cover_letter_editor",st.session_state.cover_letter)
             st.download_button("Download cover letter (TXT)",letter.encode("utf-8"),file_name="cover_letter.txt",mime="text/plain",key="download_cover_letter")
             st.caption("Replace any [add detail] placeholders and verify every statement before sending.")
