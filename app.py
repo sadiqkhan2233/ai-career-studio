@@ -336,7 +336,8 @@ elif page=="Design & Export":
     with b:
         accent=st.selectbox("Accent color",["Blue","Navy","Teal","Burgundy","Black"],index=["Blue","Navy","Teal","Burgundy","Black"].index(st.session_state.accent))
         st.session_state.accent=accent
-    st.info("Your selected template and accent color are applied to the downloaded PDF and DOCX. Add a headshot below if it is appropriate for your target country and industry; it will appear in the document header.")\n    photo_file=st.file_uploader("Add your profile photo (optional · JPG / PNG)",type=["jpg","jpeg","png"],key="photo_upload")
+    st.info("Your selected template and accent color are applied to the downloaded PDF and DOCX. Add a headshot below if it is appropriate for your target country and industry; it will appear in the document header.")
+    photo_file=st.file_uploader("Add your profile photo (optional · JPG / PNG)",type=["jpg","jpeg","png"],key="photo_upload")
     if photo_file:
         data=photo_file.getvalue()
         if len(data)>5*1024*1024: st.error("Photo exceeds 5 MB.")
