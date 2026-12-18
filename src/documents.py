@@ -252,10 +252,10 @@ def build_docx(profile, template="Modern Two-Column", accent="Blue", photo=None)
         if template == "Corporate Executive":
             p=doc.add_paragraph()
             p.paragraph_format.space_after=Pt(2)
-            _docx_run(p,_clean(profile.get("name")) or "YOUR NAME",25,True,"172B4D","Georgia")
+            _docx_run(p,_clean(profile.get("name")) or "YOUR NAME",25,True,"172B4D",font="Georgia")
             p=doc.add_paragraph()
             p.paragraph_format.space_after=Pt(5)
-            _docx_run(p,_clean(profile.get("headline")),10,False,color,"Georgia")
+            _docx_run(p,_clean(profile.get("headline")),10,False,color,font="Georgia")
             pPr=p._p.get_or_add_pPr()
             borders=OxmlElement("w:pBdr"); bottom=OxmlElement("w:bottom")
             bottom.set(qn("w:val"),"single"); bottom.set(qn("w:sz"),"18")
@@ -263,7 +263,7 @@ def build_docx(profile, template="Modern Two-Column", accent="Blue", photo=None)
         else:
             p=doc.add_paragraph()
             p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-            _docx_run(p,_clean(profile.get("name")) or "YOUR NAME",21,True,"202A36",font)
+            _docx_run(p,_clean(profile.get("name")) or "YOUR NAME",21,True,"202A36",font=font)
             p=doc.add_paragraph()
             p.alignment=WD_ALIGN_PARAGRAPH.CENTER
             _docx_run(p,_clean(profile.get("headline")),9.5,True,color,font=font)
