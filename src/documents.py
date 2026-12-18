@@ -369,7 +369,7 @@ def build_docx(profile, template="Modern Professional", accent="Blue", photo=Non
     for section in doc.sections:
         footer=section.footer.paragraphs[0]
         footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
-        _docx_run(footer,"AI Career Studio  •  Verify all details before applying",7,False,"9299A5")
+        # Keep exported CVs free of application branding or watermarks.
     out=BytesIO()
     doc.save(out)
     return out.getvalue()
@@ -395,7 +395,6 @@ def _pdf_footer(canvas, doc):
     canvas.line(17*mm, 11*mm, A4[0]-17*mm, 11*mm)
     canvas.setFont("Helvetica", 7)
     canvas.setFillColor(colors.HexColor("#87909F"))
-    canvas.drawString(17*mm, 7*mm, "AI Career Studio  •  Verify all information before applying")
     canvas.drawRightString(A4[0]-17*mm, 7*mm, f"Page {doc.page}")
     canvas.restoreState()
 
@@ -515,7 +514,6 @@ def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None
             canvas.line(8*mm, 9*mm, page_w-8*mm, 9*mm)
             canvas.setFont("Helvetica", 6.5)
             canvas.setFillColor(colors.HexColor("#AAB6C2"))
-            canvas.drawString(8*mm, 5*mm, "AI Career Studio · Verify all details before applying")
             canvas.drawRightString(page_w-8*mm, 5*mm, f"Page {page_doc.page}")
             canvas.restoreState()
 
