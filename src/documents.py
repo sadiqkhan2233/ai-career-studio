@@ -15,7 +15,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Image, Table, TableStyle, Spacer,
+    SimpleDocTemplate, BaseDocTemplate, PageTemplate, Frame, FrameBreak, Paragraph, Image, Table, TableStyle, Spacer,
     KeepTogether, HRFlowable
 )
 from PIL import Image as PILImage
@@ -206,34 +206,129 @@ def build_docx(profile, template="Modern Professional", accent="Blue", photo=Non
 
     # ATS is deliberately single-column. Other templates use distinct visual structures.
     if template == "Modern Professional":
-        # A balanced, single-column layout avoids the split-column pagination
-        # problem seen in long CVs while retaining a strong visual identity.
-        header = doc.add_table(rows=1, cols=2 if photo else 1)
-        header.autofit = False
-        header.columns[0].width = Inches(5.85 if photo else 7.0)
+        # Reference-inspired two-column CV: dark information sidebar and
+        # spacious white content column with a strong coloured name banner.
+        layout = doc.add_table(rows=1, cols=2)
+        layout.autofit = False
+        layout.columns[0].width = Inches(2.15)
+        layout.columns[1].width = Inches(4.85)
+        side, main = layout.rows[0].cells
+        _docx_shading(side, "263746")
+        _docx_cell_margins(side, 220, 190, 220, 190)
+        _docx_cell_margins(main, 180, 250, 160, 100)
+        side.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+        main.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+
+        def side_heading(label):
+            p = side.add_paragraph()
+            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_after = Pt(5)
+            _docx_run(p, label.upper(), 9, True, "FFFFFF")
+            pPr = p._p.get_or_add_pPr()
+            borders = OxmlElement("w:pBdr")
+            bottom = OxmlElement("w:bottom")
+            bottom.set(qn("w:val"), "single")
+            bottom.set(qn("w:sz"), "8")
+            bottom.set(qn("w:color"), "AFC1D0")
+            borders.append(bottom)
+            pPr.append(borders)
+
+        def side_line(label, value):
+            if not _clean(value):
+                return
+            p = side.add_paragraph()
+            p.paragraph_format.space_after = Pt(4)
+            _docx_run(p, label + ": ", 7.5, True, "FFFFFF")
+            _docx_run(p, value, 7.5, False, "E6EDF3")
+
+        # Contact and named profile links are deliberately labelled.
+        side_heading("Contact")
+        for label, key in [("Email","email"),("Phone","phone"),("Location","location")]:
+            side_line(label, profile.get(key))
+        profiles = [(label, key) for label, key in [
+            ("LinkedIn","linkedin"),("Portfolio","portfolio"),("GitHub","github")
+        ] if _clean(profile.get(key))]
+        if profiles:
+            side_heading("Online Profiles")
+            for label, key in profiles:
+                side_line(label, profile.get(key))
+        for key, heading in [("skills","Core Skills"),("certifications","Certifications"),
+                             ("languages","Languages"),("awards","Honours & Awards"),
+                             ("interests","Interests")]:
+            vals = _items(profile, key)
+            if vals:
+                side_heading(heading)
+                for entry in vals:
+                    value = entry if isinstance(entry, str) else (entry["title"] or entry["body"])
+                    if value:
+                        p = side.add_paragraph()
+                        p.paragraph_format.space_after = Pt(3)
+                        _docx_run(p, "•  " + _clean(value), 7.8, False, "E6EDF3")
+
+        banner = main.add_table(rows=1, cols=2 if photo else 1)
+        banner.autofit = False
+        banner.columns[0].width = Inches(3.75 if photo else 4.55)
         if photo:
-            header.columns[1].width = Inches(1.0)
-        left = header.cell(0, 0)
-        _docx_shading(left, color)
-        _docx_cell_margins(left, 260, 280, 260, 220)
-        p = left.paragraphs[0]
-        _docx_run(p, _clean(profile.get("name")) or "YOUR NAME", 24, True, "FFFFFF", font="Aptos Display")
-        p = left.add_paragraph()
-        _docx_run(p, _clean(profile.get("headline")), 10, True, "E7EDFA")
-        contact = "  |  ".join(_clean(profile.get(k)) for k in ("email", "phone", "location") if _clean(profile.get(k)))
-        links = "  |  ".join(_clean(profile.get(k)) for k in ("linkedin", "portfolio", "github") if _clean(profile.get(k)))
-        for line in (contact, links):
-            if line:
-                p = left.add_paragraph()
-                _docx_run(p, line, 7.5, False, "F5F7FC")
+            banner.columns[1].width = Inches(.85)
+        name_cell = banner.cell(0,0)
+        _docx_shading(name_cell, color)
+        _docx_cell_margins(name_cell, 250, 220, 250, 150)
+        p = name_cell.paragraphs[0]
+        _docx_run(p, _clean(profile.get("name")) or "YOUR NAME", 22, True, "FFFFFF", font="Aptos Display")
+        p = name_cell.add_paragraph()
+        _docx_run(p, _clean(profile.get("headline")), 9.5, True, "E7EDFA")
         if photo:
-            right = header.cell(0, 1)
-            _docx_shading(right, color)
-            _docx_cell_margins(right, 100, 80, 100, 80)
-            _docx_add_photo(right, photo)
-        doc.add_paragraph()
-        for key in ["summary", "experience", "education", "projects", "skills", "certifications", "languages", "awards"]:
-            _docx_add_entries(doc, key, _items(profile, key), color, font, True)
+            photo_cell = banner.cell(0,1)
+            _docx_shading(photo_cell, color)
+            _docx_cell_margins(photo_cell, 80, 60, 80, 60)
+            _docx_add_photo(photo_cell, photo)
+
+        def main_heading(label):
+            p = main.add_paragraph()
+            p.paragraph_format.space_before = Pt(10)
+            p.paragraph_format.space_after = Pt(4)
+            p.paragraph_format.keep_with_next = True
+            _docx_run(p, label.upper(), 9.5, True, "263746")
+            pPr = p._p.get_or_add_pPr()
+            borders = OxmlElement("w:pBdr")
+            bottom = OxmlElement("w:bottom")
+            bottom.set(qn("w:val"), "single")
+            bottom.set(qn("w:sz"), "8")
+            bottom.set(qn("w:color"), color)
+            borders.append(bottom)
+            pPr.append(borders)
+
+        for key in ["summary", "education", "experience", "projects"]:
+            entries = _items(profile, key)
+            if entries:
+                main_heading(SECTION_NAMES[key])
+                # Render content without duplicating the section heading.
+                if key == "summary":
+                    for entry in entries:
+                        p = main.add_paragraph()
+                        _docx_run(p, entry, 8.5, False, "394354")
+                else:
+                    for entry in entries:
+                        if isinstance(entry, str):
+                            p = main.add_paragraph()
+                            _docx_run(p, entry, 8.2, False, "394354")
+                            continue
+                        if entry["title"]:
+                            p = main.add_paragraph()
+                            p.paragraph_format.space_before = Pt(3)
+                            p.paragraph_format.space_after = Pt(1)
+                            _docx_run(p, entry["title"], 9, True, "202A36")
+                        if entry["meta"]:
+                            p = main.add_paragraph()
+                            p.paragraph_format.space_after = Pt(2)
+                            _docx_run(p, entry["meta"], 7.5, False, "788292", True)
+                        if entry["body"]:
+                            p = main.add_paragraph()
+                            p.paragraph_format.space_after = Pt(2)
+                            _docx_run(p, "•  " + entry["body"], 8.1, False, "394354")
+                        if entry["link"]:
+                            p = main.add_paragraph()
+                            _docx_run(p, "GitHub / Project link: " + entry["link"], 7.4, False, color)
     else:
         # Executive uses a restrained serif hierarchy; Academic prioritizes credentials;
         # ATS uses a plain one-column structure with no shaded tables or photo.
@@ -371,28 +466,100 @@ def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None
     photo_flow=_pdf_image(photo,24*mm,29*mm)
 
     if template=="Modern Professional":
-        header_parts=[Paragraph(name,styles["name"])]
-        if headline:
-            header_parts.append(Paragraph(headline,styles["headline"]))
-        if contact:
-            header_parts.append(Paragraph(escape(contact),styles["contact"]))
-        if links:
-            header_parts.append(Paragraph(escape(links),styles["contact"]))
-        cells=[header_parts,photo_flow] if photo_flow else [header_parts]
-        widths=[doc.width-31*mm,31*mm] if photo_flow else [doc.width]
-        header=Table([cells],colWidths=widths)
-        header.setStyle(TableStyle([
-            ("BACKGROUND",(0,0),(-1,-1),accent_color),
-            ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
-            ("LEFTPADDING",(0,0),(-1,-1),8*mm),
-            ("RIGHTPADDING",(0,0),(-1,-1),5*mm),
-            ("TOPPADDING",(0,0),(-1,-1),6*mm),
-            ("BOTTOMPADDING",(0,0),(-1,-1),6*mm),
-        ]))
-        story=[header,Spacer(1,4*mm)]
-        order=["summary","experience","education","projects","skills","certifications","languages","awards"]
-        for key in order:
-            story.extend(_pdf_section(key,_items(profile,key),styles,accent_color,doc.width,False))
+        # Two independent frames let the sidebar and main content flow across
+        # pages without forcing the entire CV into one unbreakable table.
+        page_w, page_h = A4
+        side_w = 67*mm
+        header_h = 38*mm
+        left_frame = Frame(0, 12*mm, side_w, page_h-12*mm-header_h,
+                           leftPadding=8*mm, rightPadding=6*mm,
+                           topPadding=4*mm, bottomPadding=5*mm, id="sidebar")
+        main_frame = Frame(side_w, 12*mm, page_w-side_w-12*mm,
+                           page_h-12*mm-header_h,
+                           leftPadding=7*mm, rightPadding=7*mm,
+                           topPadding=4*mm, bottomPadding=5*mm, id="main")
+
+        def draw_reference_page(canvas, page_doc):
+            canvas.saveState()
+            canvas.setFillColor(colors.HexColor("#263746"))
+            canvas.rect(0, 0, side_w, page_h, stroke=0, fill=1)
+            canvas.setFillColor(accent_color)
+            canvas.rect(side_w, page_h-header_h, page_w-side_w, header_h, stroke=0, fill=1)
+            canvas.setFillColor(colors.white)
+            canvas.setFont("Helvetica-Bold", 20)
+            canvas.drawString(side_w+8*mm, page_h-17*mm, _clean(profile.get("name"))[:34] or "YOUR NAME")
+            canvas.setFont("Helvetica", 9)
+            canvas.drawString(side_w+8*mm, page_h-25*mm, _clean(profile.get("headline"))[:55])
+            if photo:
+                try:
+                    from reportlab.lib.utils import ImageReader
+                    import io
+                    im = PILImage.open(io.BytesIO(photo)).convert("RGB")
+                    im = im.resize((180, 180))
+                    canvas.drawImage(ImageReader(im), page_w-36*mm, page_h-35*mm,
+                                     width=27*mm, height=27*mm, preserveAspectRatio=True, mask="auto")
+                except Exception:
+                    pass
+            canvas.setStrokeColor(colors.HexColor("#DCE3EA"))
+            canvas.setLineWidth(.5)
+            canvas.line(8*mm, 9*mm, page_w-8*mm, 9*mm)
+            canvas.setFont("Helvetica", 6.5)
+            canvas.setFillColor(colors.HexColor("#AAB6C2"))
+            canvas.drawString(8*mm, 5*mm, "AI Career Studio · Verify all details before applying")
+            canvas.drawRightString(page_w-8*mm, 5*mm, f"Page {page_doc.page}")
+            canvas.restoreState()
+
+        custom_doc = BaseDocTemplate(out, pagesize=A4, leftMargin=0, rightMargin=0,
+                                     topMargin=0, bottomMargin=0)
+        custom_doc.addPageTemplates([PageTemplate(id="ReferenceCV",
+                                  frames=[left_frame, main_frame], onPage=draw_reference_page)])
+        story = []
+        # Sidebar starts with contact and clearly named web profiles.
+        side_style = ParagraphStyle("SideText", parent=styles["small"],
+                                    textColor=colors.HexColor("#E6EDF3"), fontSize=7.4,
+                                    leading=9.5, spaceAfter=3)
+        side_head = ParagraphStyle("SideHead", parent=styles["section"],
+                                   textColor=colors.white, fontSize=9, leading=11,
+                                   spaceBefore=8, spaceAfter=4)
+        def side_heading(label):
+            story.append(Paragraph(escape(label.upper()), side_head))
+            story.append(HRFlowable(width="100%", thickness=.7,
+                                    color=colors.HexColor("#AFC1D0"), spaceAfter=3))
+        def side_value(label, value):
+            if _clean(value):
+                story.append(Paragraph("<b>"+escape(label)+":</b> "+escape(_clean(value)), side_style))
+        side_heading("Contact")
+        side_value("Email", profile.get("email"))
+        side_value("Phone", profile.get("phone"))
+        side_value("Location", profile.get("location"))
+        online = [(label, profile.get(key)) for label,key in [
+            ("LinkedIn","linkedin"),("Portfolio","portfolio"),("GitHub","github")
+        ] if _clean(profile.get(key))]
+        if online:
+            side_heading("Online Profiles")
+            for label, value in online:
+                side_value(label, value)
+        for key, label in [("skills","Core Skills"),("certifications","Certifications"),
+                           ("languages","Languages"),("awards","Honours & Awards"),
+                           ("interests","Interests")]:
+            entries = _items(profile,key)
+            if entries:
+                side_heading(label)
+                for entry in entries:
+                    value = entry if isinstance(entry,str) else (entry["title"] or entry["body"])
+                    if value:
+                        story.append(Paragraph("•  "+escape(_clean(value)), side_style))
+        story.append(FrameBreak())
+        # Main column: accounting/finance education is prominent and its major
+        # is printed as a distinct field in the education metadata.
+        main_order = ["summary","education","experience","projects"]
+        for key in main_order:
+            entries = _items(profile,key)
+            if entries:
+                story.extend(_pdf_section(key,entries,styles,accent_color,
+                                           page_w-side_w-14*mm,False))
+        custom_doc.build(story)
+        return out.getvalue()
     else:
         if template=="Corporate Executive":
             name_style=ParagraphStyle("ExecutiveName",parent=styles["name"],textColor=colors.HexColor("#172B4D"),fontName="Times-Bold",fontSize=25,leading=28)
