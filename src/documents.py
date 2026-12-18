@@ -39,10 +39,13 @@ def build_docx(profile, template="Modern Professional", accent="Blue", photo=Non
     sec=doc.sections[0]
     sec.top_margin=Inches(.55); sec.bottom_margin=Inches(.55); sec.left_margin=Inches(.7); sec.right_margin=Inches(.7)
     color=ACCENTS.get(accent,"3157D5")
-    normal=doc.styles["Normal"]; normal.font.name="Aptos"; normal.font.size=Pt(9)
+    if template=="Minimalist ATS-Friendly": color=ACCENTS["Black"]
+    if template=="Corporate Executive": color=ACCENTS["Navy"]
+    font_name={"Modern Professional":"Aptos","Corporate Executive":"Georgia","Academic / Fresh Graduate":"Calibri","Minimalist ATS-Friendly":"Arial"}.get(template,"Aptos")
+    normal=doc.styles["Normal"]; normal.font.name=font_name; normal.font.size=Pt(8.5 if template=="Minimalist ATS-Friendly" else 9)
     normal.font.color.rgb=RGBColor(40,48,62)
     p=doc.add_paragraph(); p.paragraph_format.space_after=Pt(2)
-    r=p.add_run(profile.get("name") or "Your Name"); r.bold=True; r.font.size=Pt(23); r.font.color.rgb=RGBColor.from_string(color)
+    r=p.add_run(profile.get("name") or "Your Name"); r.bold=True; r.font.name=font_name; r.font.size=Pt(20 if template=="Corporate Executive" else 21 if template=="Minimalist ATS-Friendly" else 23); r.font.color.rgb=RGBColor.from_string(color)
     contact=" | ".join(str(profile.get(k,"")).strip() for k in ["headline","email","phone","location"] if profile.get(k))
     if contact: doc.add_paragraph(contact)
     links=" | ".join(str(profile.get(k,"")).strip() for k in ["linkedin","portfolio","github"] if profile.get(k))
@@ -65,13 +68,17 @@ def build_docx(profile, template="Modern Professional", accent="Blue", photo=Non
     out=BytesIO(); doc.save(out); return out.getvalue()
 
 def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None):
-    accent_color=colors.HexColor("#"+ACCENTS.get(accent,"3157D5"))
+    effective_accent="Black" if template=="Minimalist ATS-Friendly" else "Navy" if template=="Corporate Executive" else accent
+    accent_color=colors.HexColor("#"+ACCENTS.get(effective_accent,"3157D5"))
     out=BytesIO()
     doc=SimpleDocTemplate(out,pagesize=A4,rightMargin=17*mm,leftMargin=17*mm,topMargin=14*mm,bottomMargin=14*mm)
     styles=getSampleStyleSheet()
-    styles.add(ParagraphStyle(name="CVName",parent=styles["Title"],fontName="Helvetica-Bold",fontSize=21,leading=25,textColor=accent_color,spaceAfter=3))
+    title_font="Times-Bold" if template=="Corporate Executive" else "Helvetica-Bold"
+    body_font="Times-Roman" if template=="Corporate Executive" else "Helvetica"
+    title_size=20 if template=="Corporate Executive" else 19 if template=="Minimalist ATS-Friendly" else 21
+    styles.add(ParagraphStyle(name="CVName",parent=styles["Title"],fontName=title_font,fontSize=title_size,leading=title_size+4,textColor=accent_color,spaceAfter=3))
     styles.add(ParagraphStyle(name="CVHead",parent=styles["Heading2"],fontName="Helvetica-Bold",fontSize=10,leading=13,textColor=accent_color,spaceBefore=9,spaceAfter=3))
-    styles.add(ParagraphStyle(name="CVBody",parent=styles["BodyText"],fontName="Helvetica",fontSize=8.7,leading=11.5,spaceAfter=4))
+    styles.add(ParagraphStyle(name="CVBody",parent=styles["BodyText"],fontName=body_font,fontSize=8.2 if template=="Minimalist ATS-Friendly" else 8.7,leading=10.5 if template=="Minimalist ATS-Friendly" else 11.5,spaceAfter=3 if template=="Minimalist ATS-Friendly" else 4))
     story=[Paragraph(escape(str(profile.get("name") or "Your Name")),styles["CVName"])]
     contact=" | ".join(str(profile.get(k,"")) for k in ["headline","email","phone","location"] if profile.get(k))
     if contact: story.append(Paragraph(escape(contact),styles["CVBody"]))
