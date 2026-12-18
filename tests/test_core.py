@@ -1,5 +1,6 @@
 from io import BytesIO
 from docx import Document
+from reportlab.pdfgen import canvas
 import pytest
 from src.parsing import extract_text
 from src.scoring import keyword_alignment, quality_checks
@@ -36,3 +37,17 @@ def test_quality_checks():
     checks=quality_checks({"name":"A","email":"a@b.com"})
     assert checks[0][1] is True
     assert checks[1][1] is True
+
+def test_docx_extraction():
+    stream=BytesIO()
+    doc=Document()
+    doc.add_paragraph("Accounting and Finance")
+    doc.save(stream)
+    assert "Accounting and Finance" in extract_text(Upload("resume.docx",stream.getvalue()))
+
+def test_pdf_extraction():
+    stream=BytesIO()
+    pdf=canvas.Canvas(stream)
+    pdf.drawString(72,720,"Financial Analyst Resume")
+    pdf.save()
+    assert "Financial Analyst Resume" in extract_text(Upload("resume.pdf",stream.getvalue()))
