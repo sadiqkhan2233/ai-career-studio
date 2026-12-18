@@ -188,15 +188,15 @@ def _docx_add_photo(cell, photo):
         pass
 
 
-def build_docx(profile, template="Modern Two-Column", accent="Blue", photo=None):
+def build_docx(profile, template="Modern Professional", accent="Blue", photo=None):
     doc = Document()
     sec = doc.sections[0]
-    sec.top_margin = Inches(.48 if template == "Modern Two-Column" else .62)
+    sec.top_margin = Inches(.48 if template == "Modern Professional" else .62)
     sec.bottom_margin = Inches(.55)
     sec.left_margin = Inches(.58)
     sec.right_margin = Inches(.58)
     color = _effective_color(template, accent)
-    font = {"Modern Two-Column":"Aptos", "Corporate Executive":"Georgia",
+    font = {"Modern Professional":"Aptos", "Corporate Executive":"Georgia",
             "Academic / Fresh Graduate":"Calibri", "Minimalist ATS-Friendly":"Arial"}.get(template, "Aptos")
     normal = doc.styles["Normal"]
     normal.font.name = font
@@ -205,47 +205,35 @@ def build_docx(profile, template="Modern Two-Column", accent="Blue", photo=None)
     normal.paragraph_format.space_after = Pt(2)
 
     # ATS is deliberately single-column. Other templates use distinct visual structures.
-    if template == "Modern Two-Column":
+    if template == "Modern Professional":
+        # A balanced, single-column layout avoids the split-column pagination
+        # problem seen in long CVs while retaining a strong visual identity.
         header = doc.add_table(rows=1, cols=2 if photo else 1)
         header.autofit = False
-        header.columns[0].width = Inches(5.75 if photo else 7.0)
+        header.columns[0].width = Inches(5.85 if photo else 7.0)
         if photo:
             header.columns[1].width = Inches(1.0)
-        left = header.cell(0,0)
+        left = header.cell(0, 0)
         _docx_shading(left, color)
-        _docx_cell_margins(left, 250, 260, 250, 220)
-        p=left.paragraphs[0]
-        _docx_run(p, _clean(profile.get("name")) or "YOUR NAME", 23, True, "FFFFFF", font="Aptos Display")
-        p=left.add_paragraph()
+        _docx_cell_margins(left, 260, 280, 260, 220)
+        p = left.paragraphs[0]
+        _docx_run(p, _clean(profile.get("name")) or "YOUR NAME", 24, True, "FFFFFF", font="Aptos Display")
+        p = left.add_paragraph()
         _docx_run(p, _clean(profile.get("headline")), 10, True, "E7EDFA")
-        for line in [
-            "  |  ".join(_clean(profile.get(k)) for k in ("email","phone","location") if _clean(profile.get(k))),
-            "  |  ".join(_clean(profile.get(k)) for k in ("linkedin","portfolio","github") if _clean(profile.get(k)))
-        ]:
+        contact = "  |  ".join(_clean(profile.get(k)) for k in ("email", "phone", "location") if _clean(profile.get(k)))
+        links = "  |  ".join(_clean(profile.get(k)) for k in ("linkedin", "portfolio", "github") if _clean(profile.get(k)))
+        for line in (contact, links):
             if line:
-                p=left.add_paragraph()
-                _docx_run(p,line,7.2,False,"F5F7FC")
+                p = left.add_paragraph()
+                _docx_run(p, line, 7.5, False, "F5F7FC")
         if photo:
-            right=header.cell(0,1)
-            _docx_shading(right,color)
-            _docx_cell_margins(right,100,80,100,80)
-            _docx_add_photo(right,photo)
+            right = header.cell(0, 1)
+            _docx_shading(right, color)
+            _docx_cell_margins(right, 100, 80, 100, 80)
+            _docx_add_photo(right, photo)
         doc.add_paragraph()
-        # A real sidebar/main-column layout, not a recolored one-column document.
-        grid=doc.add_table(rows=1,cols=2)
-        grid.autofit=False
-        grid.columns[0].width=Inches(2.05)
-        grid.columns[1].width=Inches(4.95)
-        side,main=grid.rows[0].cells
-        _docx_shading(side,"F0F3F8")
-        _docx_cell_margins(side,130,180,130,180)
-        _docx_cell_margins(main,80,220,80,100)
-        side_keys=["skills","education","certifications","languages","awards"]
-        main_keys=["summary","experience","projects"]
-        for key in side_keys:
-            _docx_add_entries(side,key,_items(profile,key),color,font,True)
-        for key in main_keys:
-            _docx_add_entries(main,key,_items(profile,key),color,font,True)
+        for key in ["summary", "experience", "education", "projects", "skills", "certifications", "languages", "awards"]:
+            _docx_add_entries(doc, key, _items(profile, key), color, font, True)
     else:
         # Executive uses a restrained serif hierarchy; Academic prioritizes credentials;
         # ATS uses a plain one-column structure with no shaded tables or photo.
@@ -370,7 +358,7 @@ def _pdf_section(key, entries, styles, color, width, sidebar=False):
     return out
 
 
-def build_pdf(profile, template="Modern Two-Column", accent="Blue", photo=None):
+def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None):
     color_hex=_effective_color(template,accent)
     accent_color=colors.HexColor("#"+color_hex)
     out=BytesIO()
@@ -382,40 +370,29 @@ def build_pdf(profile, template="Modern Two-Column", accent="Blue", photo=None):
     links="  |  ".join(_clean(profile.get(k)) for k in ("linkedin","portfolio","github") if _clean(profile.get(k)))
     photo_flow=_pdf_image(photo,24*mm,29*mm)
 
-    if template=="Modern Two-Column":
+    if template=="Modern Professional":
         header_parts=[Paragraph(name,styles["name"])]
-        if headline: header_parts.append(Paragraph(headline,styles["headline"]))
-        if contact: header_parts.append(Paragraph(escape(contact),styles["contact"]))
-        if links: header_parts.append(Paragraph(escape(links),styles["contact"]))
+        if headline:
+            header_parts.append(Paragraph(headline,styles["headline"]))
+        if contact:
+            header_parts.append(Paragraph(escape(contact),styles["contact"]))
+        if links:
+            header_parts.append(Paragraph(escape(links),styles["contact"]))
         cells=[header_parts,photo_flow] if photo_flow else [header_parts]
-        widths=[doc.width-29*mm,29*mm] if photo_flow else [doc.width]
+        widths=[doc.width-31*mm,31*mm] if photo_flow else [doc.width]
         header=Table([cells],colWidths=widths)
         header.setStyle(TableStyle([
-            ("BACKGROUND",(0,0),(-1,-1),accent_color),("VALIGN",(0,0),(-1,-1),"MIDDLE"),
-            ("LEFTPADDING",(0,0),(-1,-1),7*mm),("RIGHTPADDING",(0,0),(-1,-1),4*mm),
-            ("TOPPADDING",(0,0),(-1,-1),5*mm),("BOTTOMPADDING",(0,0),(-1,-1),5*mm),
+            ("BACKGROUND",(0,0),(-1,-1),accent_color),
+            ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+            ("LEFTPADDING",(0,0),(-1,-1),8*mm),
+            ("RIGHTPADDING",(0,0),(-1,-1),5*mm),
+            ("TOPPADDING",(0,0),(-1,-1),6*mm),
+            ("BOTTOMPADDING",(0,0),(-1,-1),6*mm),
         ]))
-        sidebar_keys=["skills","education","certifications","languages","awards"]
-        main_keys=["summary","experience","projects"]
-        side=[]
-        for key in sidebar_keys: side.extend(_pdf_section(key,_items(profile,key),styles,accent_color,53*mm,True))
-        main=[]
-        for key in main_keys: main.extend(_pdf_section(key,_items(profile,key),styles,accent_color,doc.width-59*mm))
-        # If one side is empty, give the available space to the populated content.
-        if not side:
-            story=[header,Spacer(1,4*mm)]+main
-        elif not main:
-            story=[header,Spacer(1,4*mm)]+side
-        else:
-            columns=Table([[side,main]],colWidths=[55*mm,doc.width-55*mm],hAlign="LEFT")
-            columns.setStyle(TableStyle([
-                ("BACKGROUND",(0,0),(0,0),colors.HexColor("#F0F3F8")),
-                ("VALIGN",(0,0),(-1,-1),"TOP"),
-                ("LEFTPADDING",(0,0),(0,0),4*mm),("RIGHTPADDING",(0,0),(0,0),3*mm),
-                ("TOPPADDING",(0,0),(-1,-1),3*mm),("BOTTOMPADDING",(0,0),(-1,-1),3*mm),
-                ("LEFTPADDING",(1,0),(1,0),5*mm),("RIGHTPADDING",(1,0),(1,0),1*mm),
-            ]))
-            story=[header,Spacer(1,4*mm),columns]
+        story=[header,Spacer(1,4*mm)]
+        order=["summary","experience","education","projects","skills","certifications","languages","awards"]
+        for key in order:
+            story.extend(_pdf_section(key,_items(profile,key),styles,accent_color,doc.width,False))
     else:
         if template=="Corporate Executive":
             name_style=ParagraphStyle("ExecutiveName",parent=styles["name"],textColor=colors.HexColor("#172B4D"),fontName="Times-Bold",fontSize=25,leading=28)
