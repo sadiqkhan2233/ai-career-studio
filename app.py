@@ -326,7 +326,7 @@ elif page=="Job Match & Tailoring":
         with st.expander("Matched keywords"): st.write(", ".join(report["matched"]) or "None found")
         with st.expander("Other job-description keywords"): st.write(", ".join(report["missing"]) or "None")
 elif page=="Design & Export":
-    show_hero("Design your next opportunity","Choose a visual style, preview your profile, then export a PDF and an editable Word document.")
+    show_hero("Design your next opportunity","Choose a professionally formatted CV, select an accent color, add an optional headshot and export polished PDF or Word files.")
     p=st.session_state.profile
     if not p.get("name"): st.warning("Add your name and profile information before exporting.")
     a,b=st.columns(2)
@@ -336,7 +336,7 @@ elif page=="Design & Export":
     with b:
         accent=st.selectbox("Accent color",["Blue","Navy","Teal","Burgundy","Black"],index=["Blue","Navy","Teal","Burgundy","Black"].index(st.session_state.accent))
         st.session_state.accent=accent
-    photo_file=st.file_uploader("Optional professional photo (JPG / PNG)",type=["jpg","jpeg","png"],key="photo_upload")
+    st.info("Your selected template and accent color are applied to the downloaded PDF and DOCX. Add a headshot below if it is appropriate for your target country and industry; it will appear in the document header.")\n    photo_file=st.file_uploader("Add your profile photo (optional · JPG / PNG)",type=["jpg","jpeg","png"],key="photo_upload")
     if photo_file:
         data=photo_file.getvalue()
         if len(data)>5*1024*1024: st.error("Photo exceeds 5 MB.")
