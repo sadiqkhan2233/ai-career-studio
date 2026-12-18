@@ -22,6 +22,8 @@ def init_state():
     if "accent" not in st.session_state: st.session_state.accent="Blue"
 
 init_state()
+if st.session_state.template == "Modern Two-Column":
+    st.session_state.template = "Modern Professional"
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
