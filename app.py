@@ -6,6 +6,7 @@ from src.parsing import extract_text
 from src.ai import extract_profile, analyze_job, tailor_profile, improve_summary
 from src.scoring import keyword_alignment, quality_checks
 from src.documents import build_pdf, build_docx
+from src.validation import validate_contact_details
 
 st.set_page_config(page_title="AI Career Studio", page_icon="✦", layout="wide", initial_sidebar_state="expanded")
 
@@ -189,12 +190,17 @@ elif page=="Create / Edit CV":
         awards=st.text_area("Awards / volunteering / memberships (one per line)",text_of("awards"),height=70)
         submitted=st.form_submit_button("Save profile",type="primary",use_container_width=True)
     if submitted:
-        st.session_state.profile={"name":name,"email":email,"phone":phone,"location":location,"headline":headline,"linkedin":linkedin,"portfolio":portfolio,"github":github,"summary":summary,
-          "education":parse_records(education,["degree","institution","dates","grade","field"]),
-          "experience":parse_records(experience,["title","company","dates","responsibilities","achievements"]),
-          "skills":to_list(skills),"certifications":parse_records(certifications,["name","issuer","date"]),
-          "projects":parse_records(projects,["name","description","tools","link"]),"languages":to_list(languages),"awards":to_list(awards)}
-        st.success("Your profile has been saved in this session.")
+        validation_errors=validate_contact_details(email,phone,linkedin,portfolio,github)
+        if validation_errors:
+            for message in validation_errors:
+                st.error(message)
+        else:
+            st.session_state.profile={"name":name,"email":email,"phone":phone,"location":location,"headline":headline,"linkedin":linkedin,"portfolio":portfolio,"github":github,"summary":summary,
+              "education":parse_records(education,["degree","institution","dates","grade","field"]),
+              "experience":parse_records(experience,["title","company","dates","responsibilities","achievements"]),
+              "skills":to_list(skills),"certifications":parse_records(certifications,["name","issuer","date"]),
+              "projects":parse_records(projects,["name","description","tools","link"]),"languages":to_list(languages),"awards":to_list(awards)}
+            st.success("Your profile has been saved in this session.")
     p=st.session_state.profile
     if p.get("name") or p.get("education"):
         if st.button("Generate professional summary with AI"):
