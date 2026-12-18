@@ -188,15 +188,15 @@ def _docx_add_photo(cell, photo):
         pass
 
 
-def build_docx(profile, template="Modern Professional", accent="Blue", photo=None):
+def build_docx(profile, template="Modern Two-Column", accent="Blue", photo=None):
     doc = Document()
     sec = doc.sections[0]
-    sec.top_margin = Inches(.48 if template == "Modern Professional" else .62)
+    sec.top_margin = Inches(.48 if template == "Modern Two-Column" else .62)
     sec.bottom_margin = Inches(.55)
     sec.left_margin = Inches(.58)
     sec.right_margin = Inches(.58)
     color = _effective_color(template, accent)
-    font = {"Modern Professional":"Aptos", "Corporate Executive":"Georgia",
+    font = {"Modern Two-Column":"Aptos", "Corporate Executive":"Georgia",
             "Academic / Fresh Graduate":"Calibri", "Minimalist ATS-Friendly":"Arial"}.get(template, "Aptos")
     normal = doc.styles["Normal"]
     normal.font.name = font
@@ -205,7 +205,7 @@ def build_docx(profile, template="Modern Professional", accent="Blue", photo=Non
     normal.paragraph_format.space_after = Pt(2)
 
     # ATS is deliberately single-column. Other templates use distinct visual structures.
-    if template == "Modern Professional":
+    if template == "Modern Two-Column":
         header = doc.add_table(rows=1, cols=2 if photo else 1)
         header.autofit = False
         header.columns[0].width = Inches(5.75 if photo else 7.0)
@@ -370,7 +370,7 @@ def _pdf_section(key, entries, styles, color, width, sidebar=False):
     return out
 
 
-def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None):
+def build_pdf(profile, template="Modern Two-Column", accent="Blue", photo=None):
     color_hex=_effective_color(template,accent)
     accent_color=colors.HexColor("#"+color_hex)
     out=BytesIO()
@@ -382,7 +382,7 @@ def build_pdf(profile, template="Modern Professional", accent="Blue", photo=None
     links="  |  ".join(_clean(profile.get(k)) for k in ("linkedin","portfolio","github") if _clean(profile.get(k)))
     photo_flow=_pdf_image(photo,24*mm,29*mm)
 
-    if template=="Modern Professional":
+    if template=="Modern Two-Column":
         header_parts=[Paragraph(name,styles["name"])]
         if headline: header_parts.append(Paragraph(headline,styles["headline"]))
         if contact: header_parts.append(Paragraph(escape(contact),styles["contact"]))
